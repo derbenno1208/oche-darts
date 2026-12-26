@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
     volatile boolean ttsReady = false;
     PermissionRequest pendingPermission;
     ValueCallback<Uri[]> fileCallback;
-    String pendingJoin;
+    String pendingJoin, pendingFriend;
     Monetization mon;
     Speech speech;
     FrameLayout root;
@@ -89,10 +89,17 @@ public class MainActivity extends Activity {
         handleIntent(getIntent());
     }
 
-    /* Einladungslinks: oche://join/CODE oder https://derbenno1208.github.io/oche-darts/#join-CODE */
+    /* Einladungslinks: oche://join/CODE oder https://derbenno1208.github.io/oche-darts/#join-CODE,
+       Freundeslinks: https://derbenno1208.github.io/oche-darts/#friend-KENNUNG-NAME */
     void handleIntent(Intent in) {
         if (in == null || in.getData() == null) return;
         Uri u = in.getData(); String code = null;
+        String frag = u.getEncodedFragment();
+        if (frag != null && frag.startsWith("friend-") && frag.length() < 200) {
+            pendingFriend = frag.substring(7);
+            if (pageReady) deliverJoin();
+            return;
+        }
         if ("oche".equals(u.getScheme())) code = u.getLastPathSegment();
         else if (u.getFragment() != null && u.getFragment().startsWith("join-")) code = u.getFragment().substring(5);
         if (code == null) return;
@@ -103,6 +110,10 @@ public class MainActivity extends Activity {
     }
 
     void deliverJoin() {
+        if (pendingFriend != null && web != null) {
+            web.evaluateJavascript("window.ocheFriend&&window.ocheFriend(" + org.json.JSONObject.quote(pendingFriend) + ")", null);
+            pendingFriend = null;
+        }
         if (pendingJoin == null || web == null) return;
         web.evaluateJavascript("window.ocheJoin&&window.ocheJoin('" + pendingJoin + "')", null);
         pendingJoin = null;
